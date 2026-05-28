@@ -1,0 +1,331 @@
+# 🚀 Space Dodger Game (Single HTML File)
+
+Save this as:
+
+```plaintext
+index.html
+```
+
+Then open it in your browser OR upload it to GitHub Pages 🌍
+
+```html
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Galaxy Defender 🚀</title>
+
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: black;
+            font-family: Arial;
+            touch-action: none;
+        }
+
+        canvas {
+            display: block;
+            background: linear-gradient(to bottom, #020214, #000000);
+        }
+
+        #score {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            font-size: 24px;
+            z-index: 10;
+        }
+
+        #highScore {
+            position: absolute;
+            top: 45px;
+            left: 10px;
+            color: gold;
+            font-size: 20px;
+            z-index: 10;
+        }
+
+        #level {
+            position: absolute;
+            top: 75px;
+            left: 10px;
+            color: cyan;
+            font-size: 20px;
+            z-index: 10;
+        }
+
+        #gameOver {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 40px;
+            text-align: center;
+            display: none;
+            z-index: 10;
+        }
+
+        #mobileControls {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 20px;
+            box-sizing: border-box;
+            z-index: 10;
+        }
+
+        .controlBtn {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            font-size: 40px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="score">Score: 0</div>
+<div id="highScore">High Score: 0</div>
+<div id="level">Level: 1</div>
+
+<div id="gameOver">
+    💥 GAME OVER 💥<br><br>
+    Refresh To Play Again
+</div>
+
+<div id="mobileControls">
+    <button class="controlBtn" id="leftBtn">⬅️</button>
+    <button class="controlBtn" id="rightBtn">➡️</button>
+</div>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+const player = {
+    x: canvas.width / 2 - 30,
+    y: canvas.height - 120,
+    width: 60,
+    height: 60,
+    speed: 9
+};
+
+let keys = {};
+let bullets = [];
+let enemies = [];
+let stars = [];
+let score = 0;
+let level = 1;
+let gameEnded = false;
+
+const scoreDisplay = document.getElementById("score");
+const highScoreDisplay = document.getElementById("highScore");
+const levelDisplay = document.getElementById("level");
+const gameOverText = document.getElementById("gameOver");
+
+let highScore = localStorage.getItem("highScore") || 0;
+highScoreDisplay.innerText = "High Score: " + highScore;
+
+for (let i = 0; i < 120; i++) {
+    stars.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        size: Math.random() * 2
+    });
+}
+
+window.addEventListener("keydown", (e) => {
+    keys[e.key] = true;
+
+    if (e.code === "Space") {
+        shootBullet();
+    }
+});
+
+window.addEventListener("keyup", (e) => {
+    keys[e.key] = false;
+});
+
+function mobileHold(button, key) {
+    button.addEventListener("touchstart", () => {
+        keys[key] = true;
+    });
+
+    button.addEventListener("touchend", () => {
+        keys[key] = false;
+    });
+}
+
+mobileHold(document.getElementById("leftBtn"), "ArrowLeft");
+mobileHold(document.getElementById("rightBtn"), "ArrowRight");
+
+canvas.addEventListener("touchstart", shootBullet);
+
+function shootBullet() {
+    bullets.push({
+        x: player.x + player.width / 2 - 3,
+        y: player.y,
+        width: 6,
+        height: 20,
+        speed: 10
+    });
+}
+
+function createEnemy() {
+    enemies.push({
+        x: Math.random() * (canvas.width - 50),
+        y: -60,
+        width: 50,
+        height: 50,
+        speed: 3 + level
+    });
+}
+
+function drawPlayer() {
+    ctx.fillStyle = "cyan";
+
+    ctx.beginPath();
+    ctx.moveTo(player.x + player.width / 2, player.y);
+    ctx.lineTo(player.x, player.y + player.height);
+    ctx.lineTo(player.x + player.width, player.y + player.height);
+    ctx.closePath();
+    ctx.fill();
+}
+
+function drawBullets() {
+    ctx.fillStyle = "yellow";
+
+    for (let bullet of bullets) {
+        ctx.fillRect(bullet.x, bullet.y, bullet.width, bullet.height);
+    }
+}
+
+function drawEnemies() {
+    ctx.fillStyle = "red";
+
+    for (let enemy of enemies) {
+        ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
+    }
+}
+
+function drawStars() {
+    ctx.fillStyle = "white";
+
+    for (let star of stars) {
+        ctx.fillRect(star.x, star.y, star.size, star.size);
+        star.y += 1;
+
+        if (star.y > canvas.height) {
+            star.y = 0;
+            star.x = Math.random() * canvas.width;
+        }
+    }
+}
+
+function updatePlayer() {
+    if (keys["ArrowLeft"] && player.x > 0) {
+        player.x -= player.speed;
+    }
+
+    if (keys["ArrowRight"] && player.x < canvas.width - player.width) {
+        player.x += player.speed;
+    }
+}
+
+function updateBullets() {
+    for (let bullet of bullets) {
+        bullet.y -= bullet.speed;
+    }
+
+    bullets = bullets.filter(b => b.y > -30);
+}
+
+function updateEnemies() {
+    for (let enemy of enemies) {
+        enemy.y += enemy.speed;
+
+        if (
+            player.x < enemy.x + enemy.width &&
+            player.x + player.width > enemy.x &&
+            player.y < enemy.y + enemy.height &&
+            player.y + player.height > enemy.y
+        ) {
+            endGame();
+        }
+
+        for (let bullet of bullets) {
+            if (
+                bullet.x < enemy.x + enemy.width &&
+                bullet.x + bullet.width > enemy.x &&
+                bullet.y < enemy.y + enemy.height &&
+                bullet.y + bullet.height > enemy.y
+            ) {
+                enemy.y = canvas.height + 100;
+                bullet.y = -100;
+                score += 10;
+            }
+        }
+    }
+
+    enemies = enemies.filter(e => e.y < canvas.height + 100);
+}
+
+function updateLevel() {
+    level = Math.floor(score / 100) + 1;
+    levelDisplay.innerText = "Level: " + level;
+}
+
+function endGame() {
+    gameEnded = true;
+    gameOverText.style.display = "block";
+
+    if (score > highScore) {
+        localStorage.setItem("highScore", score);
+    }
+}
+
+function gameLoop() {
+    if (gameEnded) return;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    drawStars();
+    drawPlayer();
+    drawBullets();
+    drawEnemies();
+
+    updatePlayer();
+    updateBullets();
+    updateEnemies();
+    updateLevel();
+
+    score++;
+
+    scoreDisplay.innerText = "Score: " + score;
+
+    requestAnimationFrame(gameLoop);
+}
+
+setInterval(createEnemy, 900);
+
+gameLoop();
+</script>
+
+</body>
+</html>
+```
+
+```
+
